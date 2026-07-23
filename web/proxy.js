@@ -1,26 +1,41 @@
 import { NextResponse } from "next/server";
 
-const publicPaths = new Set(["/", "/login", "/signin", "/signup"]);
-const protectedPrefixes = ["/home", "/events", "/orders"];
+const publicRoutes = ["/signin", "/signup"];
 
-export function proxy(request) {
+export async function proxy(request) {
   const { pathname } = request.nextUrl;
-  const token = request.cookies.get("token")?.value;
 
-  const isPublicPath = publicPaths.has(pathname);
-  const isProtectedPath = protectedPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
-
-  if (!token && isProtectedPath) {
-    return NextResponse.redirect(new URL("/login", request.url));
+  if (
+    pathname.startsWith("/_next") ||
+    pathname.startsWith("/favicon.ico") ||
+    pathname.startsWith("/api")
+  ) {
+    return NextResponse.next();
   }
 
-  if (token && (pathname === "/login" || pathname === "/signin" || pathname === "/signup")) {
-    return NextResponse.redirect(new URL("/home", request.url));
+  const isPublic = publicRoutes.includes(pathname);
+
+  const cookie = request.headers.get("cookie") || "";
+
+  let authenticated = false;
+  try {
+    const res = await fetch(`${request.nextUrl.origin}/api/auth/check`, { headers: { cookie }, cache: "no-store" });
+    authenticated = res.ok;
+  } catch {
+    authenticated = false;
+  }
+
+  if (!authenticated && !isPublic) {
+    return NextResponse.redirect(new URL("/signin", request.url));
+  }
+
+  if (authenticated && isPublic) {
+    return NextResponse.redirect(new URL("/", request.url));
   }
 
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/", "/home", "/home/:path*", "/events", "/events/:path*", "/orders", "/orders/:path*", "/login", "/signin", "/signup"],
+  matcher: ["/:path*"],
 };
