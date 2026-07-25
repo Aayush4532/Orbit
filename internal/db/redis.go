@@ -16,7 +16,7 @@ func SetUpRedis() {
 	cfg := configs.LoadConfig().Redis
 	client := redis.NewClient(&redis.Options{
 		Addr:     cfg.Url,
-		Password: cfg.Password,
+		// Password: cfg.Password,
 		DB:       0,
 	})
 
