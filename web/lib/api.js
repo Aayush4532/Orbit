@@ -5,12 +5,17 @@ export class ApiError extends Error {
   }
 }
 
-export function getErrorMessage(status, fallback = "Something went wrong. Please try again.") {
+export function getErrorMessage(
+  status,
+  fallback = "Something went wrong. Please try again.",
+) {
   if (status === 401) return "Your session has ended. Please sign in again.";
   if (status === 403) return "You do not have permission to access this area.";
   if (status === 404) return "The requested item could not be found.";
-  if (status === 409) return "This action cannot be completed because the item has changed.";
-  if (status >= 500) return "The service is temporarily unavailable. Please try again.";
+  if (status === 409)
+    return "This action cannot be completed because the item has changed.";
+  if (status >= 500)
+    return "The service is temporarily unavailable. Please try again.";
   return fallback;
 }
 
@@ -25,10 +30,15 @@ async function responseBody(response) {
 }
 
 export function formatCurrency(value, currency = "INR") {
-  return new Intl.NumberFormat("en-IN", { style: "currency", currency }).format(value || 0);
+  return new Intl.NumberFormat("en-IN", { style: "currency", currency }).format(
+    value || 0,
+  );
 }
 
-export function formatDate(value, options = { dateStyle: "medium", timeStyle: "short" }) {
+export function formatDate(
+  value,
+  options = { dateStyle: "medium", timeStyle: "short" },
+) {
   if (!value) return "—";
   return new Intl.DateTimeFormat("en-IN", options).format(new Date(value));
 }

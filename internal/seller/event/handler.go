@@ -60,7 +60,7 @@ func CreateAnEventHandler(c *gin.Context) {
 		IsLive:      false,
 	}
 
-	if err := repositories.CreateAnEvent(event); err != nil {
+	if err := repositories.CreateAnEvent(c.Request.Context(), event); err != nil {
 		_ = eventUploader.DeletePhoto(c.Request.Context(), "event-banner", newEventId.Hex())
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to create event"})
 		return
@@ -84,7 +84,7 @@ func GetAllEventsHandler(c *gin.Context) {
 		return
 	}
 
-	events, err := repositories.GetAllEvents(sellerClaim.ID)
+	events, err := repositories.GetAllEvents(c.Request.Context(), sellerClaim.ID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to retrieve events"})
 		return
@@ -107,7 +107,7 @@ func GetAnEventHandler(c *gin.Context) {
 		return
 	}
 
-	event, err := repositories.GetAnEvent(eventId)
+	event, err := repositories.GetAnEvent(c.Request.Context(), eventId)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "event not found"})
 		return
@@ -135,7 +135,7 @@ func UpdateAnEventHandler(c *gin.Context) {
 
 	eventId := c.Param("id")
 
-	event, err := repositories.GetAnEvent(eventId)
+	event, err := repositories.GetAnEvent(c.Request.Context(), eventId)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "event not found"})
 		return
@@ -171,7 +171,7 @@ func UpdateAnEventHandler(c *gin.Context) {
 		return
 	}
 
-	if err := repositories.UpdateAnEvent(eventId, updateData); err != nil {
+	if err := repositories.UpdateAnEvent(c.Request.Context(), eventId, updateData); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to update event"})
 		return
 	}
@@ -193,7 +193,7 @@ func DeleteAnEventHandler(c *gin.Context) {
 
 	eventId := c.Param("id")
 
-	event, err := repositories.GetAnEvent(eventId)
+	event, err := repositories.GetAnEvent(c.Request.Context(), eventId)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "event not found"})
 		return
@@ -203,7 +203,7 @@ func DeleteAnEventHandler(c *gin.Context) {
 		return
 	}
 
-	if err := repositories.DeleteAnEvent(eventId); err != nil {
+	if err := repositories.DeleteAnEvent(c.Request.Context(), eventId); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to delete event"})
 		return
 	}

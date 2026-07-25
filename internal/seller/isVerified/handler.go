@@ -1,4 +1,4 @@
-package IsVerified
+package isVerified
 
 import (
 	"Orbit/internal/repositories"
@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
 func IsVerifiedSeller(c *gin.Context) {
@@ -23,41 +24,22 @@ func IsVerifiedSeller(c *gin.Context) {
 		})
 		return
 	}
-	emailId := claim.EmailId
 
-	user, err := repositories.GetUserFromEmail(c, emailId)
+	objId, err := bson.ObjectIDFromHex(claim.ID)
 	if err != nil {
-		if err.Error() == "No Email Exists" {
-			c.JSON(http.StatusNotFound, gin.H{
-				"error": err.Error(),
-			})
-			return
-		}
-
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"error": "Internal server error",
-		})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid user id"})
 		return
 	}
 
-	info := user.SellerInfo
-	if info == nil {
-		c.JSON(http.StatusForbidden, gin.H{
-			"error": "user is not a seller",
-		})
+	user, err := repositories.FindUserById(c.Request.Context(), objId)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "user not found"})
 		return
 	}
 
-	if info.IsApproved == false {
-		c.JSON(http.StatusForbidden, gin.H{
-			"error":             "seller is not verified",
-			"next_allowed_date": info.NextAllowedAt,
-		})
-		return
-	}
+	isApproved := user.SellerInfo != nil && user.SellerInfo.IsApproved
 
 	c.JSON(http.StatusOK, gin.H{
-		"verified": true,
-		"message":  "Seller is Verified",
+		"isApproved": isApproved,
 	})
 }

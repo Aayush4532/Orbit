@@ -8,4 +8,3 @@ type RequestBody struct {
 	IFSCCode          string `json:"ifscCode" binding:"required"`
 	BankName          string `json:"bankName" binding:"required"`
 }
-

@@ -2,8 +2,10 @@ package order
 
 import (
 	"Orbit/internal/repositories"
+	"Orbit/internal/seller/order"
 	"Orbit/internal/utils"
 	"context"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -59,7 +61,59 @@ func GetSellerEventOrdersHandler(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"orders": orders})
+	if len(orders) == 0 {
+		c.JSON(http.StatusOK, gin.H{"orders": []order.SellerOrderView{}})
+		return
+	}
+
+	userIDs := make([]bson.ObjectID, 0)
+	productIDs := make([]bson.ObjectID, 0)
+	seenUserIDs := make(map[bson.ObjectID]bool)
+	seenProductIDs := make(map[bson.ObjectID]bool)
+
+	for _, o := range orders {
+		if !seenUserIDs[o.UserID] {
+			userIDs = append(userIDs, o.UserID)
+			seenUserIDs[o.UserID] = true
+		}
+		if !seenProductIDs[o.ProductID] {
+			productIDs = append(productIDs, o.ProductID)
+			seenProductIDs[o.ProductID] = true
+		}
+	}
+
+	users, err := repositories.GetUsersByIDs(ctx, userIDs)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to retrieve user data"})
+		return
+	}
+
+	productTitles, err := repositories.GetProductTitlesByIDs(ctx, productIDs)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to retrieve product data"})
+		return
+	}
+
+	views := make([]order.SellerOrderView, len(orders))
+	for i, o := range orders {
+		customer := users[o.UserID.Hex()]
+		productTitle, ok := productTitles[o.ProductID.Hex()]
+		if !ok {
+			productTitle = "Unknown Product"
+		}
+		views[i] = order.SellerOrderView{
+			OrderID:       o.ID.Hex(),
+			ProductID:     o.ProductID.Hex(),
+			ProductTitle:  productTitle,
+			CustomerName:  fmt.Sprintf("%s %s", customer.FirstName, customer.LastName),
+			CustomerEmail: customer.EmailId,
+			Price:         o.Price,
+			Status:        string(o.Status),
+			BookedAt:      o.CreatedAt,
+		}
+	}
+
+	c.JSON(http.StatusOK, gin.H{"orders": views})
 }
 
 func GetEventAnalyticsHandler(c *gin.Context) {

@@ -27,7 +27,7 @@ func RegisterProductService(
 		return ErrInvalidEvent
 	}
 
-	event, err := repositories.GetAnEvent(eventIdStr)
+	event, err := repositories.GetAnEvent(ctx, eventIdStr)
 	if err != nil || event == nil {
 		return ErrEventNotFound
 	}
@@ -81,7 +81,7 @@ func UpdateAnEventProductService(
 		return ErrInvalidSeller
 	}
 
-	event, err := repositories.GetAnEvent(eventIdStr)
+	event, err := repositories.GetAnEvent(ctx, eventIdStr)
 	if err != nil || event == nil {
 		return ErrEventNotFound
 	}
@@ -133,7 +133,7 @@ func DeleteAnEventProductService(
 		return ErrInvalidSeller
 	}
 
-	event, err := repositories.GetAnEvent(eventIdStr)
+	event, err := repositories.GetAnEvent(ctx, eventIdStr)
 	if err != nil || event == nil {
 		return ErrEventNotFound
 	}

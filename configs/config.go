@@ -83,7 +83,7 @@ func LoadConfig() *Config {
 		log.Fatal("No Redis Url Found..!!")
 	}
 	redis := Redis{
-		Url: redis_url,
+		Url:      redis_url,
 		Password: redis_pass,
 	}
 

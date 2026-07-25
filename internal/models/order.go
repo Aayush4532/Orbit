@@ -19,7 +19,7 @@ type Order struct {
 	UserID        bson.ObjectID `bson:"userId"         json:"userId"`
 	ProductID     bson.ObjectID `bson:"productId"      json:"productId"`
 	EventID       bson.ObjectID `bson:"eventId"        json:"eventId"`
-	ReservationID string        `bson:"reservationId"  json:"reservationId"` 
+	ReservationID string        `bson:"reservationId"  json:"reservationId"`
 	Price         float64       `bson:"price"          json:"price"`
 	Status        OrderStatus   `bson:"status"         json:"status"`
 	CreatedAt     time.Time     `bson:"createdAt"      json:"createdAt"`

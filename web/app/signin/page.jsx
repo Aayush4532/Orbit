@@ -32,7 +32,7 @@ export default function Page() {
         },
         credentials: "include",
         body: JSON.stringify({
-          emailId : email,
+          emailId: email,
           password : password,
         }),
       });

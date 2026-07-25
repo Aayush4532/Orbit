@@ -3,7 +3,11 @@ import { NextResponse } from "next/server";
 const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
 
 async function forward(request, { params }) {
-  if (!backendUrl) return NextResponse.json({ error: "Backend URL is not configured." }, { status: 500 });
+  if (!backendUrl)
+    return NextResponse.json(
+      { error: "Backend URL is not configured." },
+      { status: 500 },
+    );
 
   const { path } = await params;
   const url = new URL(`${backendUrl}/${path.join("/")}`);
@@ -18,14 +22,22 @@ async function forward(request, { params }) {
     const response = await fetch(url, {
       method: request.method,
       headers,
-      body: ["GET", "HEAD"].includes(request.method) ? undefined : await request.arrayBuffer(),
+      body: ["GET", "HEAD"].includes(request.method)
+        ? undefined
+        : await request.arrayBuffer(),
       cache: "no-store",
     });
     const result = new NextResponse(response.body, { status: response.status });
-    result.headers.set("content-type", response.headers.get("content-type") || "application/json");
+    result.headers.set(
+      "content-type",
+      response.headers.get("content-type") || "application/json",
+    );
     return result;
   } catch {
-    return NextResponse.json({ error: "Unable to reach the Orbit service." }, { status: 500 });
+    return NextResponse.json(
+      { error: "Unable to reach the Orbit service." },
+      { status: 500 },
+    );
   }
 }
 

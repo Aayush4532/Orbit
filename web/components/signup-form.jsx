@@ -67,8 +67,8 @@ export function SignupForm(props) {
         },
         credentials: "include",
         body: JSON.stringify({
-          firstName : firstName,
-          lastName : lastName,
+          firstName: firstName,
+          lastName: lastName,
           emailId: trimmedEmail,
           password,
           age: Number(age),
@@ -208,7 +208,8 @@ export function SignupForm(props) {
               </div>
 
               <FieldDescription>
-                Your selected account role is used by the existing Orbit backend.
+                Your selected account role is used by the existing Orbit
+                backend.
               </FieldDescription>
             </Field>
 

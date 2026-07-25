@@ -79,9 +79,9 @@ func respondSaleError(c *gin.Context, err error) {
 	var transErr *repositories.SaleTransitionError
 	if errors.As(err, &transErr) {
 		c.JSON(http.StatusConflict, gin.H{
-			"error":            transErr.Error(),
-			"currentStatus":    string(transErr.Current),
-			"attemptedAction":  string(transErr.Attempted),
+			"error":           transErr.Error(),
+			"currentStatus":   string(transErr.Current),
+			"attemptedAction": string(transErr.Attempted),
 		})
 		return
 	}

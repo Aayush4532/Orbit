@@ -1,1 +1,4 @@
-import PageSkeleton from "@/components/page-skeleton"; export default function Loading() { return <PageSkeleton rows={3} />; }
+import PageSkeleton from "@/components/page-skeleton";
+export default function Loading() {
+  return <PageSkeleton rows={3} />;
+}

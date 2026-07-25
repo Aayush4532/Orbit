@@ -10,7 +10,7 @@ import (
 )
 
 func AuthRoutes(r *gin.RouterGroup) {
-	r.POST("/signin", signin.SignInHandler);
-	r.POST("/signup", signup.Register);
-	r.GET("/check", middleware.UserMiddleware(), check.CheckHandler);
+	r.POST("/signin", signin.SignInHandler)
+	r.POST("/signup", signup.Register)
+	r.GET("/check", middleware.UserMiddleware(), check.CheckHandler)
 }

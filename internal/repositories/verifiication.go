@@ -103,7 +103,7 @@ func ApproveVerification(ctx context.Context, verificationIdStr string, adminId 
 	}
 
 	if v.Status == VerificationStatusApproved {
-		return syncApprovedSellerFlag(tCtx, v.SellerID)
+		return syncSellerVerificationDetails(tCtx, &v)
 	}
 	if v.Status != VerificationStatusPending {
 		return &VerificationStateError{Current: v.Status, Attempted: VerificationStatusApproved}
@@ -125,20 +125,29 @@ func ApproveVerification(ctx context.Context, verificationIdStr string, adminId 
 		return &VerificationStateError{Current: "unknown (concurrent update)", Attempted: VerificationStatusApproved}
 	}
 
-	return syncApprovedSellerFlag(tCtx, v.SellerID)
+	return syncSellerVerificationDetails(tCtx, &v)
 }
 
-func syncApprovedSellerFlag(ctx context.Context, sellerId bson.ObjectID) error {
+func syncSellerVerificationDetails(ctx context.Context, verification *models.VerificationRequest) error {
 	collection := db.GetInstance().Collection("users")
 	_, err := collection.UpdateOne(ctx,
-		bson.M{"_id": sellerId},
-		bson.M{"$set": bson.M{"isSellerVerified": true, "updatedAt": time.Now()}},
+		bson.M{"_id": verification.SellerID},
+		bson.M{"$set": bson.M{
+			"sellerInfo.isApproved":                    true,
+			"sellerInfo.companyName":                   verification.CompanyName,
+			"sellerInfo.gstin":                         verification.GSTIN,
+			"sellerInfo.bankDetails.accountHolderName": verification.AccountHolderName,
+			"sellerInfo.bankDetails.accountNumber":     verification.AccountNumber,
+			"sellerInfo.bankDetails.ifscCode":          verification.IFSCCode,
+			"sellerInfo.bankDetails.bankName":          verification.BankName,
+			"updatedAt":                                time.Now(),
+		}},
 	)
 	if err != nil {
-		log.Printf("ApproveVerification: user flag sync failed for seller %s: %v — "+
+		log.Printf("ApproveVerification: user details sync failed for seller %s: %v — "+
 			"verification.status is already APPROVED (source of truth); retry ApproveVerification to re-sync",
-			sellerId.Hex(), err)
-		return fmt.Errorf("sync seller flag: %w", err)
+			verification.SellerID.Hex(), err)
+		return fmt.Errorf("sync seller verification details: %w", err)
 	}
 	return nil
 }

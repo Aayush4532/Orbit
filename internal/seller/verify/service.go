@@ -2,8 +2,8 @@ package verify
 
 import (
 	"Orbit/internal/models"
+	"Orbit/internal/repositories"
 	"Orbit/internal/utils"
-	"Orbit/internal/repositories"	
 )
 
 func VerifySellerService(claims *utils.Claims, req *RequestBody) error {
@@ -27,6 +27,6 @@ func VerifySellerService(claims *utils.Claims, req *RequestBody) error {
 	if err != nil {
 		return err
 	}
-	
+
 	return nil
 }

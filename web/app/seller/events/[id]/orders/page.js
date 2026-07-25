@@ -1,3 +1,112 @@
-import Link from "next/link"; import SiteHeader from "@/components/site-header"; import { formatCurrency, formatDate } from "@/lib/api"; import { backendFetch } from "@/lib/api-server"; import { requireUser } from "@/lib/auth";
-export default async function SellerOrdersPage({ params }) { const { id } = await params; const [user, ordersData, analyticsData] = await Promise.all([requireUser("seller"), backendFetch(`/seller/events/booking/fetch/${id}`), backendFetch(`/seller/events/booking/analytics/${id}`)]); const orders = ordersData?.orders || []; const analytics = analyticsData?.analytics; return <div><SiteHeader user={user}/><main className="mx-auto max-w-6xl px-5 py-12 sm:px-8"><Link href={`/seller/events/${id}`} className="text-sm text-muted-foreground hover:text-foreground">← Event</Link><h1 className="mt-7 text-3xl font-semibold tracking-[-0.04em]">Sales & orders</h1>{analytics && <dl className="mt-8 grid gap-3 sm:grid-cols-3"><Metric label="Revenue" value={formatCurrency(analytics.totalRevenue)} /><Metric label="Bookings" value={analytics.totalBookings} /><Metric label="Sell-through" value={`${analytics.sellThroughRate}%`} /></dl>}<section className="mt-10"><h2 className="font-semibold">Booking ledger</h2><div className="mt-4 overflow-x-auto rounded-xl border border-border"><table className="w-full min-w-150 text-left text-sm"><thead className="border-b border-border text-muted-foreground"><tr><th className="px-4 py-3 font-medium">Booking</th><th className="px-4 py-3 font-medium">Product</th><th className="px-4 py-3 font-medium">Paid</th><th className="px-4 py-3 font-medium">Time</th></tr></thead><tbody>{orders.length ? orders.map((order) => <tr key={order.id || order.reservationId} className="border-b border-border last:border-0"><td className="px-4 py-3 font-mono text-xs">{order.reservationId || order.id}</td><td className="px-4 py-3 font-mono text-xs">{order.productId}</td><td className="px-4 py-3">{formatCurrency(order.price)}</td><td className="px-4 py-3 text-muted-foreground">{formatDate(order.createdAt)}</td></tr>) : <tr><td colSpan="4" className="px-4 py-8 text-center text-muted-foreground">No orders have been recorded.</td></tr>}</tbody></table></div></section></main></div>; }
-function Metric({ label, value }) { return <div className="rounded-xl border border-border p-5"><dt className="text-sm text-muted-foreground">{label}</dt><dd className="mt-2 text-2xl font-semibold tracking-tight">{value ?? "—"}</dd></div>; }
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import SiteHeader from "@/components/site-header";
+import { ApiError } from "@/lib/api";
+import { backendFetch } from "@/lib/api-server";
+import { requireUser } from "@/lib/auth";
+
+export default async function SellerEventOrdersPage({ params }) {
+  const { id } = params;
+  let eventData;
+  try {
+    eventData = await backendFetch(`/seller/events/get/${id}`);
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) notFound();
+    throw err;
+  }
+
+  const [user, ordersData] = await Promise.all([
+    requireUser("seller"),
+    backendFetch(`/seller/events/booking/fetch/${id}`),
+  ]);
+
+  const event = eventData.event;
+  const orders = ordersData?.orders || [];
+
+  return (
+    <div>
+      <SiteHeader user={user} />
+      <main className="mx-auto max-w-6xl px-5 py-12 sm:px-8">
+        <Link
+          href={`/seller/events/${id}`}
+          className="text-sm text-muted-foreground hover:text-foreground"
+        >
+          ← Back to event
+        </Link>
+        <div className="mt-7">
+          <p className="text-sm text-muted-foreground">Orders for</p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-[-0.04em]">
+            {event.eventName}
+          </h1>
+        </div>
+
+        <div className="mt-10">
+          <h2 className="text-xl font-semibold tracking-tight">
+            All orders
+          </h2>
+          {orders.length > 0 ? (
+            <div className="mt-5 overflow-x-auto rounded-lg border border-border">
+              <table className="min-w-full divide-y divide-border">
+                <thead className="bg-muted/40">
+                  <tr>
+                    <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                      Order ID
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                      Customer
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                      Product
+                    </th>
+                    <th className="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                      Amount
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                      Status
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                      Date
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {orders.map((order) => (
+                    <tr key={order.orderId}>
+                      <td className="whitespace-nowrap px-6 py-4 text-sm font-medium text-foreground">
+                        #{order.orderId.substring(0, 7)}...
+                      </td>
+                      <td className="whitespace-nowrap px-6 py-4 text-sm text-muted-foreground">
+                        <div className="font-medium text-foreground">{order.customerName}</div>
+                        <div>{order.customerEmail}</div>
+                      </td>
+                      <td className="whitespace-nowrap px-6 py-4 text-sm text-muted-foreground">
+                        {order.productTitle}
+                      </td>
+                      <td className="whitespace-nowrap px-6 py-4 text-right text-sm font-medium text-foreground">
+                        ${order.price.toFixed(2)}
+                      </td>
+                      <td className="whitespace-nowrap px-6 py-4 text-sm capitalize text-muted-foreground">
+                        {order.status.toLowerCase()}
+                      </td>
+                      <td className="whitespace-nowrap px-6 py-4 text-sm text-muted-foreground">
+                        {new Date(order.bookedAt).toLocaleDateString("en-US", {
+                          year: "numeric",
+                          month: "short",
+                          day: "numeric",
+                        })}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="mt-6 rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+              <p>No orders have been placed for this event yet.</p>
+            </div>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}

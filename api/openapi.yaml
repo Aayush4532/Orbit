@@ -73,7 +73,7 @@ paths:
               required:
                 - firstName
                 - lastName
-                - emailId
+                - email
                 - password
                 - age
                 - role
@@ -84,7 +84,7 @@ paths:
                 lastName:
                   type: string
                   example: "Verma"
-                emailId:
+                email:
                   type: string
                   example: "aayush@email.com"
                 password:

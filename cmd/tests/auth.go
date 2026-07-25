@@ -1,48 +1,48 @@
 package main
 
 import (
-    "fmt"
-    "net/http"
-    "time"
+	"fmt"
+	"net/http"
+	"time"
 )
 
 var (
-    SellerID       string
-    BuyerID        string
-    SellerEmail    string
-    BuyerEmail     string
-    SellerPassword = "Password123"
-    BuyerPassword  = "Password123"
+	SellerID       string
+	BuyerID        string
+	SellerEmail    string
+	BuyerEmail     string
+	SellerPassword = "Password123"
+	BuyerPassword  = "Password123"
 )
 
 type AuthUser struct {
-    ID        string `json:"_id"`
-    FirstName string `json:"firstName"`
-    LastName  string `json:"lastName,omitempty"`
-    EmailId   string `json:"emailId"`
-    Age       int    `json:"age,omitempty"`
-    Role      string `json:"role"`
+	ID        string `json:"_id"`
+	FirstName string `json:"firstName"`
+	LastName  string `json:"lastName,omitempty"`
+	EmailId   string `json:"emailId"`
+	Age       int    `json:"age,omitempty"`
+	Role      string `json:"role"`
 }
 
 type AuthResponse struct {
-    Message string   `json:"message"`
-    User    AuthUser `json:"user"`
+	Message string   `json:"message"`
+	User    AuthUser `json:"user"`
 }
 
 func AuthFlow() {
-    fmt.Println("========== AUTH FLOW ==========")
+	fmt.Println("========== AUTH FLOW ==========")
 
-    BuyerEmail = fmt.Sprintf("buyer-%d@example.com", time.Now().UnixNano())
-    SellerEmail = fmt.Sprintf("seller-%d@example.com", time.Now().UnixNano())
+	BuyerEmail = fmt.Sprintf("buyer-%d@example.com", time.Now().UnixNano())
+	SellerEmail = fmt.Sprintf("seller-%d@example.com", time.Now().UnixNano())
 
-    BuyerSignup()
-    BuyerSignin()
-    SellerSignup()
-    SellerSignin()
+	BuyerSignup()
+	BuyerSignin()
+	SellerSignup()
+	SellerSignin()
 
-    fmt.Println()
-    fmt.Println("AUTH FLOW COMPLETED")
-    fmt.Println()
+	fmt.Println()
+	fmt.Println("AUTH FLOW COMPLETED")
+	fmt.Println()
 }
 
 func SellerSignup() {
@@ -83,7 +83,7 @@ func SellerSignup() {
 func SellerSignin() {
 
 	req := map[string]any{
-		"emailId": SellerEmail,
+		"emailId":  SellerEmail,
 		"password": SellerPassword,
 	}
 
@@ -149,7 +149,7 @@ func BuyerSignup() {
 func BuyerSignin() {
 
 	req := map[string]any{
-		"emailId": BuyerEmail,
+		"emailId":  BuyerEmail,
 		"password": BuyerPassword,
 	}
 
