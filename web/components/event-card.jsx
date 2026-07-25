@@ -8,7 +8,7 @@ export default function EventCard({ event }) {
       href={`/events/${event.id}`}
       className="group overflow-hidden rounded-xl border border-border bg-card transition-shadow hover:shadow-sm"
     >
-      <div className="relative aspect-[16/9] bg-muted">
+      <div className="relative aspect-video bg-muted">
         {event.imageBanner ? (
           <Image
             src={event.imageBanner}
