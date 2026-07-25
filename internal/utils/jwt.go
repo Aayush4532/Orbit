@@ -21,16 +21,16 @@ type Claims struct {
 
 func CreateJwtToken(user models.User) (string, error) {
 	key := configs.LoadConfig().JWT_KEY.Key
-//-----------------------Storing is Approved Details in Claims-----------------------------------//
+	//-----------------------Storing is Approved Details in Claims-----------------------------------//
 	var isApprovedVal bool
 
 	if user.BuyerInfo != nil {
-		isApprovedVal = user.BuyerInfo.IsApproved;
+		isApprovedVal = user.BuyerInfo.IsApproved
 	} else {
 		isApprovedVal = user.SellerInfo.IsApproved
 	}
-	
-// -----------------------------------------------------------------------------------------------//
+
+	// -----------------------------------------------------------------------------------------------//
 
 	claims := Claims{
 		ID:              user.ID.Hex(),

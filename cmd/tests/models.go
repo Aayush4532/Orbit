@@ -18,7 +18,6 @@ type ErrorResponse struct {
 	Error string `json:"error"`
 }
 
-
 type CreateEventRequest struct {
 	Title       string
 	Description string

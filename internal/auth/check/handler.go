@@ -14,16 +14,16 @@ func CheckHandler(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"error": "Internal Server Error",
 		})
-		return;
+		return
 	}
 
 	claims, ok := value.(*utils.Claims)
-	if !ok{
+	if !ok {
 		c.JSON(http.StatusForbidden, gin.H{
-			"error" : "unauthorized please try again",
+			"error": "unauthorized please try again",
 		})
 
-		return;
+		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{

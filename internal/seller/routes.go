@@ -2,10 +2,12 @@ package seller
 
 import (
 	"Orbit/internal/middleware"
-	"Orbit/internal/seller/verify"
-	"Orbit/internal/seller/isVerified"
-	"github.com/gin-gonic/gin"
+	"Orbit/internal/order"
 	"Orbit/internal/seller/event"
+	"Orbit/internal/seller/isVerified"
+	"Orbit/internal/seller/verify"
+
+	"github.com/gin-gonic/gin"
 )
 
 func SellerRoutes(r *gin.RouterGroup) {
@@ -14,9 +16,11 @@ func SellerRoutes(r *gin.RouterGroup) {
 		middleware.SellerMiddleware(),
 	)
 
-	r.GET("/isVerified", IsVerified.IsVerifiedSeller);
-	r.POST("/verify", verify.VerifySeller);
+	r.GET("/isVerified", isVerified.IsVerifiedSeller)
+	r.POST("/verify", verify.VerifySeller)
 
-	EventGroups := r.Group("/events");
-	event.EventRoutes(EventGroups);
+	r.GET("/orders", order.GetSellerEventOrdersHandler)
+
+	EventGroups := r.Group("/events")
+	event.EventRoutes(EventGroups)
 }

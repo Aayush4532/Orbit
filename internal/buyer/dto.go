@@ -33,3 +33,15 @@ type ProductView struct {
 	Image          string  `json:"image"`
 	AvailableStock int     `json:"availableStock"`
 }
+
+type OrderView struct {
+	OrderID       string    `json:"orderId"`
+	ProductID     string    `json:"productId"`
+	ProductTitle  string    `json:"productTitle"`
+	EventID       string    `json:"eventId"`
+	EventName     string    `json:"eventName"`
+	Price         float64   `json:"price"`
+	Status        string    `json:"status"`
+	ReservationID string    `json:"reservationId"`
+	BookedAt      time.Time `json:"bookedAt"`
+}

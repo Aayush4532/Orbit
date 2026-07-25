@@ -1,4 +1,4 @@
-# Orbit — High Concurrency Flash Sale Backend
+# Orbit
 
 > Event-scoped flash sales with an atomic reservation path for limited inventory.
 

@@ -10,11 +10,8 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
-func CreateAnEvent(event *models.Event) error {
+func CreateAnEvent(ctx context.Context, event *models.Event) error {
 	instance := db.GetInstance().Collection("events")
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-
 	_, err := instance.InsertOne(ctx, event)
 	if err != nil {
 		return err
@@ -22,16 +19,13 @@ func CreateAnEvent(event *models.Event) error {
 	return nil
 }
 
-func GetAllEvents(sellerId string) ([]*models.Event, error) {
+func GetAllEvents(ctx context.Context, sellerId string) ([]*models.Event, error) {
 	ObjectifiedId, err := utils.GetObjectFiedIdFromString(sellerId)
 	if err != nil {
 		return nil, err
 	}
 
 	instance := db.GetInstance().Collection("events")
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-
 	cursor, err := instance.Find(ctx, bson.M{"sellerId": ObjectifiedId})
 	if err != nil {
 		return nil, err
@@ -52,16 +46,13 @@ func GetAllEvents(sellerId string) ([]*models.Event, error) {
 	return events, nil
 }
 
-func GetAnEvent(eventId string) (*models.Event, error) {
+func GetAnEvent(ctx context.Context, eventId string) (*models.Event, error) {
 	ObjectifiedId, err := utils.GetObjectFiedIdFromString(eventId)
 	if err != nil {
 		return nil, err
 	}
 
 	instance := db.GetInstance().Collection("events")
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-
 	var event models.Event
 	err = instance.FindOne(ctx, bson.M{"_id": ObjectifiedId}).Decode(&event)
 	if err != nil {
@@ -70,16 +61,13 @@ func GetAnEvent(eventId string) (*models.Event, error) {
 	return &event, nil
 }
 
-func UpdateAnEvent(eventId string, updateData bson.M) error {
+func UpdateAnEvent(ctx context.Context, eventId string, updateData bson.M) error {
 	ObjectifiedId, err := utils.GetObjectFiedIdFromString(eventId)
 	if err != nil {
 		return err
 	}
 
 	instance := db.GetInstance().Collection("events")
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-
 	updateData["updatedAt"] = time.Now()
 
 	_, err = instance.UpdateOne(ctx, bson.M{"_id": ObjectifiedId}, bson.M{"$set": updateData})
@@ -90,16 +78,13 @@ func UpdateAnEvent(eventId string, updateData bson.M) error {
 	return nil
 }
 
-func DeleteAnEvent(eventId string) error {
+func DeleteAnEvent(ctx context.Context, eventId string) error {
 	ObjectifiedId, err := utils.GetObjectFiedIdFromString(eventId)
 	if err != nil {
 		return err
 	}
 
 	instance := db.GetInstance().Collection("events")
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-
 	_, err = instance.DeleteOne(ctx, bson.M{"_id": ObjectifiedId})
 	if err != nil {
 		return err

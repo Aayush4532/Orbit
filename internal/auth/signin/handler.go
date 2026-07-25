@@ -2,13 +2,13 @@ package signin
 
 import (
 	"context"
+	"github.com/gin-gonic/gin"
 	"net/http"
 	"time"
-	"github.com/gin-gonic/gin"
 )
 
 func SignInHandler(c *gin.Context) {
-	var req SignInRequest;
+	var req SignInRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return

@@ -1,27 +1,31 @@
-import { Inter, Poppins } from "next/font/google";
 import "./globals.css";
+import { Inter } from "next/font/google";
+import { ThemeProvider } from "@/components/theme-provider";
 
-const poppins = Poppins({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-poppins",
-});
-
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-inter",
-});
+const inter = Inter({ subsets: ["latin"] });
 
 export const metadata = {
-  title: "Orbit — Fair access to the drops you want",
-  description: "A modern event commerce platform for high-demand products.",
+  title: "Orbit",
+  description: "Curated live-sale events.",
 };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`h-full antialiased ${poppins.variable} ${inter.variable}`}>
-      <body className="min-h-full bg-[#06070a] text-white">{children}</body>
+    <html
+      lang="en"
+      className={`h-full antialiased ${inter.className}`}
+      suppressHydrationWarning
+    >
+      <body className="min-h-full flex flex-col">
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange
+        >
+          {children}
+        </ThemeProvider>
+      </body>
     </html>
   );
 }

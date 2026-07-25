@@ -11,19 +11,19 @@ import (
 )
 
 func SignInService(c context.Context, req SignInRequest) (string, *models.User, error) {
-	user, err := repositories.GetUserFromEmail(c, req.EmailId);
+	user, err := repositories.GetUserFromEmail(c, req.EmailId)
 	if err != nil {
-		return "", nil, err;
+		return "", nil, err
 	}
 
 	if hash := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(req.Password)); hash != nil {
-		return "", nil, errors.New("EmailId or Password is wrong..!!");
+		return "", nil, errors.New("EmailId or Password is wrong..!!")
 	}
 
-	token, err := utils.CreateJwtToken(*user);
+	token, err := utils.CreateJwtToken(*user)
 	if err != nil {
-		return "", nil, err;
+		return "", nil, err
 	}
 
-	return token, user, nil;
+	return token, user, nil
 }

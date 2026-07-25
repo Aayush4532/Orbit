@@ -1,8 +1,8 @@
 package signin
 
 type SignInRequest struct {
-	EmailId   string `json:"emailId"   binding:"required,email"`
-	Password  string `json:"password"  binding:"required"`
+	EmailId  string `json:"emailId"   binding:"required,email"`
+	Password string `json:"password"  binding:"required"`
 }
 
 type SignInResponse struct {

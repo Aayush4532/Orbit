@@ -33,7 +33,7 @@ func NewMongoDb() {
 	log.Println("Mongodb Database Connected Successfully..!!")
 
 	instance = client.Database("Orbit")
-	Client = client;
+	Client = client
 }
 
 func GetInstance() *mongo.Database {

@@ -1,13 +1,11 @@
 package buyer
 
 import (
-	"Orbit/internal/models"
 	"Orbit/internal/repositories"
 	"Orbit/internal/utils"
 	"context"
 	"errors"
 	"fmt"
-	// "log"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -19,6 +17,7 @@ var (
 	ErrProductNotFound = errors.New("product not found")
 	ErrSaleNotActive   = errors.New("sale is paused or has ended")
 	ErrInvalidEventID  = errors.New("invalid event ID")
+	ErrInvalidUserID   = errors.New("invalid user ID")
 )
 
 type Service struct {
@@ -149,10 +148,58 @@ func (s *Service) GetEventProducts(ctx context.Context, eventIdStr string) ([]Pr
 	return views, nil
 }
 
-func (s *Service) GetMyOrders(ctx context.Context, userId string) ([]models.Order, error) {
-	userObjId, err := bson.ObjectIDFromHex(userId)
+func (s *Service) GetMyOrders(ctx context.Context, userIdStr string) ([]OrderView, error) {
+	userId, err := bson.ObjectIDFromHex(userIdStr)
 	if err != nil {
-		return nil, errors.New("invalid user ID")
+		return nil, ErrInvalidUserID
 	}
-	return repositories.GetOrdersByUser(ctx, userObjId)
+
+	orders, err := repositories.GetOrdersByUser(ctx, userId)
+	if err != nil {
+		return nil, fmt.Errorf("get my orders: %w", err)
+	}
+	if len(orders) == 0 {
+		return []OrderView{}, nil
+	}
+
+	productIds := make([]bson.ObjectID, 0, len(orders))
+	eventIds := make([]bson.ObjectID, 0, len(orders))
+	seenProduct := make(map[bson.ObjectID]bool)
+	seenEvent := make(map[bson.ObjectID]bool)
+
+	for _, o := range orders {
+		if !seenProduct[o.ProductID] {
+			productIds = append(productIds, o.ProductID)
+			seenProduct[o.ProductID] = true
+		}
+		if !seenEvent[o.EventID] {
+			eventIds = append(eventIds, o.EventID)
+			seenEvent[o.EventID] = true
+		}
+	}
+
+	productTitles, err := repositories.GetProductTitlesByIDs(ctx, productIds)
+	if err != nil {
+		return nil, fmt.Errorf("get my orders: %w", err)
+	}
+	eventNames, err := repositories.GetEventNamesByIDs(ctx, eventIds)
+	if err != nil {
+		return nil, fmt.Errorf("get my orders: %w", err)
+	}
+
+	views := make([]OrderView, len(orders))
+	for i, o := range orders {
+		views[i] = OrderView{
+			OrderID:       o.ID.Hex(),
+			ProductID:     o.ProductID.Hex(),
+			ProductTitle:  productTitles[o.ProductID.Hex()], // "" if product was since deleted
+			EventID:       o.EventID.Hex(),
+			EventName:     eventNames[o.EventID.Hex()],
+			Price:         o.Price,
+			Status:        string(o.Status),
+			ReservationID: o.ReservationID,
+			BookedAt:      o.CreatedAt,
+		}
+	}
+	return views, nil
 }
