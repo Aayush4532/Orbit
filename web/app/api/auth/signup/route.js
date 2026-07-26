@@ -4,7 +4,7 @@ export async function POST(request) {
   const body = await request.json();
 
   const res = await fetch(
-    `${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/signup`,
+    `${process.env.BACKEND_URL || process.env.NEXT_PUBLIC_BACKEND_URL}/auth/signup`,
     {
       method: "POST",
       headers: {

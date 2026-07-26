@@ -10,15 +10,22 @@ export default function ProductForm({ eventId }) {
   const [error, setError] = useState("");
   async function submit(event) {
     event.preventDefault();
+    const formElement = event.currentTarget;
     setPending(true);
     setError("");
-    const form = new FormData(event.currentTarget);
+    const form = new FormData(formElement);
+    const image = form.get("image");
+    if (!(image instanceof File) || image.size === 0) {
+      setError("Please choose a product image.");
+      setPending(false);
+      return;
+    }
     try {
       await clientApi(`/seller/events/${eventId}/registerProducts`, {
         method: "POST",
         body: form,
       });
-      event.currentTarget.reset();
+      formElement.reset();
       router.refresh();
     } catch (err) {
       setError(err.message);
@@ -51,7 +58,13 @@ export default function ProductForm({ eventId }) {
           required
         />
       </div>
-      <Field label="Product image" name="image" type="file" required />
+      <Field
+        label="Product image"
+        name="image"
+        type="file"
+        accept="image/*"
+        required
+      />
       <StatusMessage message={error} />
       <button
         disabled={pending}

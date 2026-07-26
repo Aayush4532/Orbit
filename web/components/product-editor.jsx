@@ -8,14 +8,15 @@ export default function ProductEditor({ eventId, product }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  async function save(event) {
-    event.preventDefault();
-    setPending(true);
-    setError("");
-    try {
-      await clientApi(`/seller/events/${eventId}/updateProduct/${product.id}`, {
-        method: "PUT",
-        body: new FormData(event.currentTarget),
+    async function save(event) {
+        event.preventDefault();
+        const formElement = event.currentTarget;
+        setPending(true);
+        setError("");
+        try {
+            await clientApi(`/seller/events/${eventId}/updateProduct/${product.id}`, {
+                method: "PUT",
+                body: new FormData(formElement),
       });
       router.push(`/seller/events/${eventId}`);
       router.refresh();

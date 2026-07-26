@@ -27,7 +27,7 @@ type R2Config struct {
 
 type Redis struct {
 	Url      string
-	Password string
+	// Password string
 }
 
 type Config struct {
@@ -78,13 +78,13 @@ func LoadConfig() *Config {
 	}
 
 	redis_url := os.Getenv("REDIS_URL")
-	redis_pass := os.Getenv("REDIS_PASS")
-	if redis_url == "" /* || redis_pass == "" */ {
-		log.Fatal("No Redis Url Found..!!")
-	}
+	// redis_pass := os.Getenv("REDIS_PASS")
+	// if redis_url == ""  || redis_pass == "" {
+	// 	log.Fatal("No Redis Url Found..!!")
+	// }
 	redis := Redis{
 		Url:      redis_url,
-		Password: redis_pass,
+		// Password: redis_pass,
 	}
 
 	return &Config{

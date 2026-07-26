@@ -30,9 +30,14 @@ async function responseBody(response) {
 }
 
 export function formatCurrency(value, currency = "INR") {
-  return new Intl.NumberFormat("en-IN", { style: "currency", currency }).format(
-    value || 0,
-  );
+  const normalizedCurrency = /^[A-Z]{3}$/.test(String(currency).toUpperCase())
+    ? String(currency).toUpperCase()
+    : "INR";
+
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: normalizedCurrency,
+  }).format(Number(value) || 0);
 }
 
 export function formatDate(
