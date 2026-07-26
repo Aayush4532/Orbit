@@ -10,15 +10,21 @@ export default function SellerEventForm() {
   const [error, setError] = useState("");
   async function submit(event) {
     event.preventDefault();
+    const formElement = event.currentTarget;
     setPending(true);
     setError("");
-    const form = new FormData(event.currentTarget);
+    const form = new FormData(formElement);
     try {
       const result = await clientApi("/seller/events/create", {
         method: "POST",
         body: form,
       });
-      router.push(`/seller/events/${result.id}`);
+      if (!result?.eventId) {
+        throw new Error(
+          "The event was created, but Orbit did not receive its identifier.",
+        );
+      }
+      router.push(`/seller/events/${result.eventId}`);
       router.refresh();
     } catch (err) {
       setError(err.message);
@@ -38,7 +44,13 @@ export default function SellerEventForm() {
         type="datetime-local"
         required
       />
-      <Field label="Banner image" name="imageBanner" type="file" required />
+      <Field
+        label="Banner image"
+        name="imageBanner"
+        type="file"
+        accept="image/*"
+        required
+      />
       <StatusMessage message={error} />
       <button
         disabled={pending}

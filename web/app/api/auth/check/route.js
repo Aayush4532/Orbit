@@ -4,7 +4,7 @@ export async function GET(request) {
   const cookie = request.headers.get("cookie") || "";
 
   const res = await fetch(
-    `${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/check`,
+    `${process.env.BACKEND_URL || process.env.NEXT_PUBLIC_BACKEND_URL}/auth/check`,
     {
       method: "GET",
       headers: {

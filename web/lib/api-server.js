@@ -1,7 +1,8 @@
 import { headers } from "next/headers";
 import { ApiError, getErrorMessage } from "@/lib/api";
 
-const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
+const backendUrl =
+  process.env.BACKEND_URL || process.env.NEXT_PUBLIC_BACKEND_URL;
 
 async function responseBody(response) {
   const text = await response.text();

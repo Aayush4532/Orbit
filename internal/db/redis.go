@@ -2,6 +2,8 @@ package db
 
 import (
 	"Orbit/configs"
+	"log"
+	"strings"
 	"sync"
 
 	"github.com/redis/go-redis/v9"
@@ -14,11 +16,17 @@ var (
 
 func SetUpRedis() {
 	cfg := configs.LoadConfig().Redis
-	client := redis.NewClient(&redis.Options{
-		Addr:     cfg.Url,
-		// Password: cfg.Password,
-		DB:       0,
-	})
+	options := &redis.Options{Addr: cfg.Url, DB: 0}
+
+	if strings.Contains(cfg.Url, "://") {
+		parsed, err := redis.ParseURL(cfg.Url)
+		if err != nil {
+			log.Fatalf("invalid REDIS_URL: %v", err)
+		}
+		options = parsed
+	}
+
+	client := redis.NewClient(options)
 
 	redisClient = client
 }
