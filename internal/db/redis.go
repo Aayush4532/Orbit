@@ -18,8 +18,6 @@ func SetUpRedis() {
 	cfg := configs.LoadConfig().Redis
 	options := &redis.Options{Addr: cfg.Url, DB: 0}
 
-	// Local development uses host:port. Managed providers such as Upstash
-	// provide redis:// or rediss:// URLs that include TLS and credentials.
 	if strings.Contains(cfg.Url, "://") {
 		parsed, err := redis.ParseURL(cfg.Url)
 		if err != nil {
