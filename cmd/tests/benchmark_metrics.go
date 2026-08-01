@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"runtime"
 	"sort"
 	"sync"
 	"sync/atomic"
@@ -17,19 +18,27 @@ type BenchmarkMetrics struct {
 	Start time.Time
 	End   time.Time
 
-	mu        sync.Mutex
-	Latencies []time.Duration
+	LoadGeneratorCPUStart ProcessCPU
+	LoadGeneratorCPUEnd   ProcessCPU
+	LogicalCPUs           int
+
+	mu           sync.Mutex
+	Latencies    []time.Duration
+	ErrorSamples []string
 }
 
 var Metrics BenchmarkMetrics
 
 func BenchmarkStart() {
 	Metrics = BenchmarkMetrics{}
+	Metrics.LoadGeneratorCPUStart = currentProcessCPU()
+	Metrics.LogicalCPUs = logicalCPUCount()
 	Metrics.Start = time.Now()
 }
 
 func BenchmarkFinish() {
 	Metrics.End = time.Now()
+	Metrics.LoadGeneratorCPUEnd = currentProcessCPU()
 }
 
 func AddLatency(d time.Duration) {
@@ -52,6 +61,14 @@ func IncAlreadyBooked() {
 
 func IncError() {
 	atomic.AddInt64(&Metrics.Errors, 1)
+}
+
+func AddErrorSample(message string) {
+	Metrics.mu.Lock()
+	defer Metrics.mu.Unlock()
+	if len(Metrics.ErrorSamples) < 5 {
+		Metrics.ErrorSamples = append(Metrics.ErrorSamples, message)
+	}
 }
 
 func percentile(sorted []time.Duration, p float64) time.Duration {
@@ -106,6 +123,17 @@ func PrintBenchmark() {
 		errorPct = float64(errCount) / float64(total) * 100
 	}
 
+	loadGeneratorCPU := (Metrics.LoadGeneratorCPUEnd.User - Metrics.LoadGeneratorCPUStart.User) +
+		(Metrics.LoadGeneratorCPUEnd.System - Metrics.LoadGeneratorCPUStart.System)
+	loadGeneratorCores := 0.0
+	loadGeneratorMachinePct := 0.0
+	if duration > 0 {
+		loadGeneratorCores = float64(loadGeneratorCPU) / float64(duration)
+		if Metrics.LogicalCPUs > 0 {
+			loadGeneratorMachinePct = loadGeneratorCores / float64(Metrics.LogicalCPUs) * 100
+		}
+	}
+
 	fmt.Println()
 	fmt.Println("========== DEBUG ==========")
 	fmt.Println("Buyer Count :", BuyerCount)
@@ -128,5 +156,18 @@ func PrintBenchmark() {
 	fmt.Printf("Average Latency   : %v\n", avgLatency)
 	fmt.Printf("p95 Latency       : %v\n", p95Latency)
 	fmt.Printf("p99 Latency       : %v\n", p99Latency)
+	fmt.Println("----------------------------------------")
+	fmt.Printf("Load Generator CPU: %v (%.2f core avg)\n", loadGeneratorCPU, loadGeneratorCores)
+	fmt.Printf("Generator CPU Share: %.2f%% of %d logical CPUs\n", loadGeneratorMachinePct, Metrics.LogicalCPUs)
+	fmt.Printf("Go Routines (end) : %d\n", runtime.NumGoroutine())
+	Metrics.mu.Lock()
+	errorSamples := append([]string(nil), Metrics.ErrorSamples...)
+	Metrics.mu.Unlock()
+	if len(errorSamples) > 0 {
+		fmt.Println("Unexpected response samples:")
+		for _, sample := range errorSamples {
+			fmt.Printf("  - %s\n", sample)
+		}
+	}
 	fmt.Println("========================================")
 }
