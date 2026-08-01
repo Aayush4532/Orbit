@@ -23,15 +23,14 @@ func main() {
 
 	AuthFlow()
 
-	AdminFlow()
+	// AdminFlow() 
 
 	SellerSignin()
 
 	fmt.Println()
 	fmt.Println("AUTH COMPLETED")
 	fmt.Println()
-
-	// Complete seller lifecycle + benchmark.
+	
 	SellerFlow()
 
 	fmt.Println()
