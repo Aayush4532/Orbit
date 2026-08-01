@@ -5,31 +5,39 @@ import (
 	"math/rand"
 	"net/http"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
+
+	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
 func BuyerBenchmark() {
 	GetLiveEvents()
 	GetEventProducts()
-	createBuyers()
-
-	BenchmarkStart()
+	// createBuyers()
 
 	var wg sync.WaitGroup
+	start := make(chan struct{})
 
 	for i := 1; i <= BuyerCount; i++ {
 		wg.Add(1)
 
 		go func(id int) {
 			defer wg.Done()
+			<-start
 			BuyerWorker(id)
 		}(i)
 	}
 
+	BenchmarkStart()
+	close(start)
 	wg.Wait()
 
 	BenchmarkFinish()
+
+	completed := Metrics.Success + Metrics.SoldOut + Metrics.AlreadyBooked + Metrics.Errors
+	AssertEqual(int64(BuyerCount), completed, "Benchmark Request Accounting")
 }
 
 func createBuyers() {
@@ -58,14 +66,9 @@ func createBuyers() {
 	wg.Wait()
 }
 
-func BuyerWorker(id int) {
-	client := NewClient()
-	email := BuyerPrefix + strconv.Itoa(id) + "@gmail.com"
-
-	SigninBuyer(client, email, BuyerPassword)
+func BuyerWorker(_ int) {
 	productID := RandomProduct()
-
-	BuyProduct(client, productID)
+	BuyProduct(buyerClient, productID, bson.NewObjectID().Hex())
 }
 
 func GetLiveEvents() {
@@ -127,6 +130,7 @@ func SignupBuyer(client *Client, email, password string) {
 	)
 
 	if err != nil {
+		AddErrorSample("request failed: " + err.Error())
 		IncError()
 		return
 	}
@@ -176,18 +180,23 @@ func RandomProduct() string {
 	return ProductIDs[rand.Intn(len(ProductIDs))]
 }
 
-func BuyProduct(client *Client, productID string) {
+func BuyProduct(client *Client, productID string, userID string) {
 
 	start := time.Now()
 
-	body, status, err := client.Post(
-		"/api/buyer/event/"+EventID+"/purchase/"+productID,
-		nil,
+	path := fmt.Sprintf(
+		"/api/buyer/event/%s/purchase/%s?userId=%s",
+		EventID,
+		productID,
+		userID,
 	)
+
+	body, status, err := client.Post(path, nil)
 
 	AddLatency(time.Since(start))
 
 	if err != nil {
+		AddErrorSample("purchase request failed: " + err.Error())
 		IncError()
 		return
 	}
@@ -195,11 +204,9 @@ func BuyProduct(client *Client, productID string) {
 	switch status {
 
 	case http.StatusCreated:
-
 		resp := Decode[PurchaseResponse](body)
 
 		if resp.Status != "" {
-			fmt.Println("201 CREATED")
 			IncSuccess()
 		} else {
 			IncError()
@@ -207,18 +214,30 @@ func BuyProduct(client *Client, productID string) {
 
 	case http.StatusConflict:
 		resp := Decode[ErrorResponse](body)
+
 		switch resp.Error {
 		case "sold out":
 			IncSoldOut()
+
 		case "already booked":
 			IncAlreadyBooked()
+
 		default:
-			fmt.Println("409:", string(body))
+			AddErrorSample("status=409 body=" + compactResponse(body))
 			IncError()
 		}
+
 	default:
-		fmt.Println("STATUS:", status)
-		fmt.Println("BODY:", string(body))
+		AddErrorSample(fmt.Sprintf("status=%d body=%s", status, compactResponse(body)))
 		IncError()
 	}
+}
+
+func compactResponse(body []byte) string {
+	const maxLength = 300
+	response := strings.TrimSpace(string(body))
+	if len(response) > maxLength {
+		return response[:maxLength] + "..."
+	}
+	return response
 }
