@@ -39,9 +39,9 @@ func SellerFlow() {
 
 	GetSellerOrders()
 
-	GetEventAnalytics()
+	VerifyInventoryConsistency()
 
-	// Cleanup
+	GetEventAnalytics()
 
 	DeleteProducts()
 
@@ -57,7 +57,7 @@ func CreateEvent() {
 	req := CreateEventRequest{
 		Title:       "Orbit Benchmark Event",
 		Description: "Created by benchmark tests",
-		ScheduledAt: time.Now().Add(24 * time.Hour).UTC().Format(time.RFC3339),
+		ScheduledAt: time.Now().Add(24 * time.Hour).UTC().Format("2006-01-02T15:04"),
 	}
 
 	body, status, err := sellerClient.UploadMultipart(
@@ -73,6 +73,9 @@ func CreateEvent() {
 	)
 
 	Assert(err)
+	fmt.Println("STATUS:", status)
+	fmt.Println("BODY:", string(body))
+
 	AssertStatus(http.StatusCreated, status)
 
 	resp := Decode[CreateEventResponse](body)
@@ -234,6 +237,7 @@ func GetProducts() {
 		)
 
 		ProductIDs = append(ProductIDs, product.ID)
+		ProductFrequency[product.ID] = product.Frequency
 	}
 
 	ProductID = ProductIDs[0]
@@ -430,6 +434,43 @@ func GetSellerOrders() {
 		resp.Orders != nil,
 		"Get Seller Orders",
 		"orders response is nil",
+	)
+
+	SellerCapturedOrders = resp.Orders
+}
+
+func VerifyInventoryConsistency() {
+
+	soldCount := map[string]int{}
+	for _, o := range SellerCapturedOrders {
+		soldCount[o.ProductID]++
+	}
+
+	oversold := false
+	for productID, sold := range soldCount {
+		stock, known := ProductFrequency[productID]
+		if !known {
+			continue // product not tracked (shouldn't happen, but don't false-positive)
+		}
+		if sold > stock {
+			oversold = true
+			fmt.Printf("   ↳ OVERSOLD product=%s sold=%d stock=%d\n", productID, sold, stock)
+		}
+	}
+
+	AssertTrue(
+		!oversold,
+		"Zero Overselling",
+		"one or more products sold more units than their registered stock",
+	)
+
+	successCount := int(Metrics.Success)
+	mongoOrderCount := len(SellerCapturedOrders)
+
+	AssertEqual(
+		successCount,
+		mongoOrderCount,
+		"Inventory Consistency (Redis success count == MongoDB order count)",
 	)
 }
 
