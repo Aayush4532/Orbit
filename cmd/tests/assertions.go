@@ -13,7 +13,7 @@ var (
 func Pass(name string) {
 	totalTests++
 	passedTests++
-	fmt.Printf("✅ PASS : %s\n", name)
+	fmt.Printf("PASS : %s\n", name)
 }
 
 func Fail(name string, reason string) {
