@@ -76,7 +76,9 @@ var reserveScript = redis.NewScript(`
 	redis.call('SADD', KEYS[3], ARGV[1])
 	redis.call('SADD', KEYS[5], KEYS[2])
 
-	return 1
+	-- Returning price here keeps a successful purchase to one Redis round trip.
+	-- A separate HGET may time out under a burst after stock was decremented.
+	return {1, price}
 `)
 
 func ReserveProduct(
@@ -107,28 +109,26 @@ func ReserveProduct(
 		status,
 	}
 
-	raw, err := reserveScript.Run(ctx, rdb, keys, args...).Int()
+	raw, err := reserveScript.Run(ctx, rdb, keys, args...).Result()
 	if err != nil {
 		return nil, BookingSoldOut, fmt.Errorf("reserve script: %w", err)
 	}
 
-	result := BookingResult(raw)
+	result, priceStr, err := parseReservationResult(raw)
+	if err != nil {
+		return nil, BookingSoldOut, err
+	}
 	if result != BookingSuccess {
 		return nil, result, nil
 	}
 
-	bookingKey := keys[1]
-	priceStr, err := rdb.HGet(ctx, bookingKey, "price").Result()
-	if err != nil {
-		return nil, BookingSuccess, fmt.Errorf("fetch booking price: %w", err)
-	}
 	price, err := strconv.ParseFloat(priceStr, 64)
 	if err != nil {
 		return nil, BookingSuccess, fmt.Errorf("parse price %q: %w", priceStr, err)
 	}
 
 	reservation := &Reservation{
-		ReservationID: bookingKey,
+		ReservationID: keys[1],
 		ProductID:     productId,
 		EventID:       eventId,
 		UserID:        userId,
@@ -141,4 +141,26 @@ func ReserveProduct(
 	}
 
 	return reservation, BookingSuccess, nil
+}
+
+func parseReservationResult(raw interface{}) (BookingResult, string, error) {
+	switch value := raw.(type) {
+	case int64:
+		return BookingResult(value), "", nil
+	case []interface{}:
+		if len(value) != 2 {
+			return BookingSoldOut, "", fmt.Errorf("reserve script: unexpected result shape %v", raw)
+		}
+		code, ok := value[0].(int64)
+		if !ok {
+			return BookingSoldOut, "", fmt.Errorf("reserve script: invalid result code %T", value[0])
+		}
+		price, ok := value[1].(string)
+		if !ok {
+			return BookingSoldOut, "", fmt.Errorf("reserve script: invalid price %T", value[1])
+		}
+		return BookingResult(code), price, nil
+	default:
+		return BookingSoldOut, "", fmt.Errorf("reserve script: unexpected result type %T", raw)
+	}
 }
