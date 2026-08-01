@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"math/rand"
 	"net/http"
 	"strconv"
@@ -198,6 +199,7 @@ func BuyProduct(client *Client, productID string) {
 		resp := Decode[PurchaseResponse](body)
 
 		if resp.Status != "" {
+			fmt.Println("201 CREATED")
 			IncSuccess()
 		} else {
 			IncError()
@@ -211,9 +213,12 @@ func BuyProduct(client *Client, productID string) {
 		case "already booked":
 			IncAlreadyBooked()
 		default:
+			fmt.Println("409:", string(body))
 			IncError()
 		}
 	default:
+		fmt.Println("STATUS:", status)
+		fmt.Println("BODY:", string(body))
 		IncError()
 	}
 }
