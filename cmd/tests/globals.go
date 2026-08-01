@@ -6,4 +6,7 @@ var (
 	AdminToken  string
 
 	ProductIDs []string
+
+	ProductFrequency     = map[string]int{}
+	SellerCapturedOrders []Order
 )
