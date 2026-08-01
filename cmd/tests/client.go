@@ -27,8 +27,6 @@ func NewClient() *Client {
 	return &Client{
 		client: &http.Client{
 			Jar: jar,
-			// This must exceed the server's bounded purchase deadline so a server
-			// capacity response is measured instead of a client-side timeout.
 			Timeout: 20 * time.Second,
 			Transport: &http.Transport{
 				MaxIdleConns:        6000,
